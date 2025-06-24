@@ -1,6 +1,6 @@
 import React from "react";
 import { useSelector } from "react-redux";
-import { Switch, Route } from "react-router-dom";
+import { Switch, Route, Redirect } from "react-router-dom";
 
 import {GlobalStyles} from "@mui/material";
 import {useTheme} from "@mui/material/styles";
@@ -38,11 +38,16 @@ import InstallSuccessfulView from "./install-successful";
 import ActivateSuccessfulView from "./activate-successful";
 import user from "../services/user";
 import DeleteUserConfirmView from "./delete-user-confirm";
+import DeviceParameterHandler from "./device/device-parameter-handler";
+import DeviceClaimConsent from "./device/device-claim-consent";
+import DialogDeviceClaimConsent from "../components/dialogs/claim-device-code";
 
 const IndexView = (props) => {
     const theme = useTheme();
     const isLoggedIn = useSelector((state) => state.user.isLoggedIn);
     const hasTwoFactor = useSelector((state) => state.user.hasTwoFactor);
+    const deviceCode = useSelector((state) => state.device.deviceCode);
+
     const pathname = window.location.pathname;
 
     React.useEffect(() => {
@@ -214,14 +219,33 @@ const IndexView = (props) => {
                     <Route path="/oidc/token/:oidcTokenId">
                         <LoginView {...props} />
                     </Route>
+                    <Route path="/device/:deviceCode/:deviceCodeSecretBoxKey">
+                        <DeviceParameterHandler {...props} />
+                        <LoginView {...props} />
+                    </Route>
                     <Route path="/">
                         <LoginView {...props} />
                     </Route>
                 </Switch>
             );
         } else {
+            if (deviceCode && deviceCode.id && !window.location.href.includes('/device')) {
+                console.log("Redirecting to device", pathname);
+                return <Redirect to="/device" />;
+            }
+
             return (
                 <Switch>
+                    <Route path="/device/:deviceCode/:deviceCodeSecretBoxKey">
+                        <DeviceClaimConsent {...props} />
+                    </Route>
+                    <Route path="/device">
+                        {deviceCode && deviceCode.id ? (
+                            <DeviceClaimConsent {...props} />
+                        ) : (
+                            <Redirect to="/" />
+                        )}
+                    </Route>
                     <Route path="/settings">
                         <SettingsView {...props} />
                     </Route>
