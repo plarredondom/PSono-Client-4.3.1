@@ -200,7 +200,7 @@ const DialogDeviceClaimConsent = ({ open, onClose }) => {
                                     marginTop: "5px",
                                 }}
                             >
-                                {t("IT_APPEARS_THAT_YOU_WANT_TO_CONNECT_DEVICE")}
+                                {t("DEVICE_CODE_IT_APPEARS_THAT_YOU_WANT_TO_CONNECT_DEVICE")}
                             </MuiAlert>
                         </Grid>
                     )}
