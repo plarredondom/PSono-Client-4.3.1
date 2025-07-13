@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { useSelector } from "react-redux";
 import { Switch, Route, Redirect } from "react-router-dom";
 
@@ -39,7 +39,6 @@ import ActivateSuccessfulView from "./activate-successful";
 import user from "../services/user";
 import DeleteUserConfirmView from "./delete-user-confirm";
 import DeviceParameterHandler from "./device/device-parameter-handler";
-import DeviceClaimConsent from "./device/device-claim-consent";
 import DialogDeviceClaimConsent from "../components/dialogs/claim-device-code";
 
 const IndexView = (props) => {
@@ -48,8 +47,9 @@ const IndexView = (props) => {
     const hasTwoFactor = useSelector((state) => state.user.hasTwoFactor);
     const deviceCode = useSelector((state) => state.device.deviceCode);
 
+    const [showDeviceCodeModal, setShowDeviceCodeModal] = useState(false);
     const pathname = window.location.pathname;
-
+    
     React.useEffect(() => {
         document.body.classList.remove('loading');
         statusService.getStatus();
@@ -57,6 +57,12 @@ const IndexView = (props) => {
             backgroundService.activateAfterStore();
         }
     }, []);
+
+    React.useEffect(() => {
+        if (isLoggedIn && deviceCode && deviceCode.id && deviceCode.secretBoxKey) {
+            setShowDeviceCodeModal(true);
+        }
+    }, [isLoggedIn, deviceCode]);
 
     if (pathname.endsWith("/activate.html")) {
         return (
@@ -229,22 +235,15 @@ const IndexView = (props) => {
                 </Switch>
             );
         } else {
-            if (deviceCode && deviceCode.id && !window.location.href.includes('/device')) {
-                console.log("Redirecting to device", pathname);
-                return <Redirect to="/device" />;
-            }
-
             return (
-                <Switch>
+                <>
+                    <Switch>
                     <Route path="/device/:deviceCode/:deviceCodeSecretBoxKey">
-                        <DeviceClaimConsent {...props} />
+                        <DeviceParameterHandler {...props} />
+                        <Redirect to="/" />
                     </Route>
                     <Route path="/device">
-                        {deviceCode && deviceCode.id ? (
-                            <DeviceClaimConsent {...props} />
-                        ) : (
-                            <Redirect to="/" />
-                        )}
+                        <Redirect to="/" />
                     </Route>
                     <Route path="/settings">
                         <SettingsView {...props} />
@@ -279,7 +278,14 @@ const IndexView = (props) => {
                     <Route path="/">
                         <DatastoreView {...props} />
                     </Route>
-                </Switch>
+                    </Switch>
+                    <DialogDeviceClaimConsent 
+                        open={showDeviceCodeModal} 
+                        onClose={() => {
+                            setShowDeviceCodeModal(false);
+                        }}
+                    />
+                </>
             );
         }
     }

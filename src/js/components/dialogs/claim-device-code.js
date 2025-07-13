@@ -43,6 +43,14 @@ const useStyles = makeStyles((theme) => ({
                 borderColor: theme.palette.greyText.main,
             },
         },
+        // Override readonly styling to make text clearly readable
+        "& .MuiInputBase-input[readonly]": {
+            color: theme.palette.text.primary,
+            cursor: "default",
+        },
+        "& .MuiOutlinedInput-root .MuiInputBase-input[readonly]": {
+            color: theme.palette.text.primary,
+        },
     },
     logoContainer: {
         textAlign: 'center',
@@ -73,11 +81,41 @@ const DialogDeviceClaimConsent = ({ open, onClose }) => {
     const [success, setSuccess] = useState(false);
     const [errors, setErrors] = useState([]);
 
-    // Get device code from Redux store
     const storeDeviceCode = useSelector((state) => state.device.deviceCode);
 
     const deviceCodeId = storeDeviceCode?.id;
     const deviceCodeSecretBoxKey = storeDeviceCode?.secretBoxKey;
+
+    const extractErrorMessage = (err) => {
+        try {
+            // Handle client-side errors: {errors: ["ERROR_CODE"]}
+            if (err.errors && Array.isArray(err.errors) && err.errors.length > 0) {
+                return t(err.errors[0]);
+            }
+            
+            // Handle DRF error response format: {"data": {"detail": "ERROR_CODE"}}
+            if (err.data && err.data.detail) {
+                return t(err.data.detail);
+            }
+            
+            // Handle DRF validation errors: {"data": {"field": ["ERROR_CODE"]}}
+            if (err.data && typeof err.data === 'object') {
+                for (const field in err.data) {
+                    if (Array.isArray(err.data[field]) && err.data[field].length > 0) {
+                        return t(err.data[field][0]);
+                    }
+                }
+            }
+            
+            if (err.message) {
+                return t(err.message);
+            }
+            
+            return JSON.stringify(err);
+        } catch (parseError) {
+            return err.message || JSON.stringify(err);
+        }
+    };
 
     const handleAccept = async () => {
         if (!deviceCodeId || !deviceCodeSecretBoxKey) {
@@ -91,12 +129,12 @@ const DialogDeviceClaimConsent = ({ open, onClose }) => {
         try {
             await deviceCodeService.claimDeviceCode(deviceCodeId, deviceCodeSecretBoxKey);
             setSuccess(true);
-            // Auto-close dialog after successful claim
-            setTimeout(() => {
-                handleClose();
-            }, 2000);
+            // setTimeout(() => {
+            //     handleClose();
+            // }, 2000);
         } catch (err) {
-            setErrors([t("DEVICE_CODE_CLAIM_FAILED") + ": " + (err.message || JSON.stringify(err))]);
+            const errorMessage = extractErrorMessage(err);
+            setErrors([errorMessage]);
         } finally {
             setProcessing(false);
         }
@@ -133,17 +171,6 @@ const DialogDeviceClaimConsent = ({ open, onClose }) => {
             </DialogTitle>
             
             <DialogContent>
-                <div className={classes.logoContainer}>
-                    <ConfigLogo configKey="logo" defaultLogo="img/logo.png" height="60px" />
-                    <a 
-                        href="https://psono.com/" 
-                        target="_blank" 
-                        rel="noopener" 
-                        className={classes.infoLabel}
-                    >
-                        <i className="fa fa-info-circle" aria-hidden="true" />
-                    </a>
-                </div>
 
                 <Grid container spacing={2}>
                     <Grid item xs={12}>
@@ -192,11 +219,16 @@ const DialogDeviceClaimConsent = ({ open, onClose }) => {
                         </Grid>
                     )}
 
-                    <GridContainerErrors 
-                        errors={errors} 
-                        setErrors={setErrors} 
-                        style={{ marginTop: "5px" }}
-                    />
+                    <Grid item xs={12}>
+                        <GridContainerErrors 
+                            errors={errors} 
+                            setErrors={setErrors} 
+                            style={{ 
+                                marginBottom: "5px",
+                                marginTop: "5px",
+                            }}
+                        />
+                    </Grid>
                 </Grid>
             </DialogContent>
 

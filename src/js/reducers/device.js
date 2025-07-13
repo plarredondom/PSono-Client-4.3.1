@@ -24,7 +24,6 @@ function device(state = initialState, action) {
                 deviceCode: null,
             };
         case LOGOUT:
-            // Clear device flow information on logout
             return {
                 ...state,
                 deviceCode: null,

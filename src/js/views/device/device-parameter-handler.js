@@ -7,7 +7,6 @@ const DeviceParameterHandler = () => {
 
     useEffect(() => {
         if (deviceCode && deviceCodeSecretBoxKey) {
-            console.log("DeviceParameterHandler: Dispatching setDeviceCode with:", { deviceCode, deviceCodeSecretBoxKey });
             action().setDeviceCode(deviceCode, deviceCodeSecretBoxKey);
         }
     }, [deviceCode, deviceCodeSecretBoxKey]);

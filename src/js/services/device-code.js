@@ -18,11 +18,18 @@ async function claimDeviceCode(deviceCodeId, deviceCodeSecretBoxKey) {
         userPrivateKey,
         userSecretKey,
         userSauce,
+        token,
+        sessionSecretKey,
     } = state.user;
 
     if (!userPrivateKey || !userSecretKey || !userSauce) {
         console.error("User secrets not available in store for device code claim.");
-        return Promise.reject(new Error("User secrets not available in store for device code claim."));
+        return Promise.reject({data: {detail: "USER_SECRETS_NOT_AVAILABLE"}});
+    }
+
+    if (!token || !sessionSecretKey) {
+        console.error("Authentication token or session secret key not available for device code claim.");
+        return Promise.reject({data: {detail: "USER_NOT_AUTHENTICATED"}});
     }
 
     const credentialsToEncrypt = {
@@ -36,10 +43,12 @@ async function claimDeviceCode(deviceCodeId, deviceCodeSecretBoxKey) {
         encryptedCredentials = cryptoLibrary.encryptData(JSON.stringify(credentialsToEncrypt), deviceCodeSecretBoxKey);
     } catch (error) {
         console.error("Error encrypting credentials bundle for device code claim:", error);
-        return Promise.reject(new Error("Encryption failed for device code claim."));
+        return Promise.reject({data: {detail: "ENCRYPTION_FAILED"}});
     }
 
     return apiClient.claimDeviceCode(
+        token,
+        sessionSecretKey,
         deviceCodeId, 
         encryptedCredentials.text, 
         encryptedCredentials.nonce
